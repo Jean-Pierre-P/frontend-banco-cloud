@@ -1,4 +1,8 @@
 {
+  "/api/v1/kafka-admin": {
+    "target": "http://localhost:8084",
+    "secure": false
+  },
   "/api": {
     "target": "http://localhost:8081",
     "secure": false
