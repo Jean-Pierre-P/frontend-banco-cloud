@@ -1,59 +1,56 @@
-# FrontendBancoCloud
+# Frontend Banco Cloud
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.5.
+Aplicación Angular (standalone components) para la gestión de cheques. Consume el backend
+(`banco-cloud-backend`) con el JWT que entrega Amazon Cognito (IDaaS).
 
-## Development server
+## Funcionalidades
 
-To start a local development server, run:
+| Ruta | Rol | Descripción |
+|---|---|---|
+| `/dashboard` | cualquiera autenticado | Menú según el rol |
+| `/emitir-cheque` | USER | Emitir un cheque |
+| `/consultar-cheques` | USER | Ver mis cheques |
+| `/admin-cheques` | ADMIN | Listar todos los cheques, cambiar estado y registrar devoluciones |
+| `/autorizar-clientes` | ADMIN | Autorizar clientes |
 
-```bash
-ng serve
-```
+## Autenticación (Cognito + PKCE)
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+1. Si no hay sesión, `authGuard` redirige a la página de login de Cognito (`AuthService.login()`).
+2. Cognito vuelve a la app con `?code=...`; al iniciar, `AuthService.handleRedirect()` canjea el código por el token.
+3. El token se guarda en `sessionStorage` y `authInterceptor` lo agrega como `Authorization: Bearer <JWT>`
+   a cada llamada al backend.
+4. Los roles salen del claim `cognito:groups` (`USER` / `ADMIN`) y los controlan `userGuard` / `adminGuard`.
 
-## Code scaffolding
+La configuración (dominio, client id, URL de la API) está en `src/app/auth/auth.config.ts`.
+No contiene secretos: PKCE no usa client secret.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Cómo ejecutar
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
+Requisitos: Node.js 20 o superior y npm.
 
 ```bash
-ng build
+npm install
+npm start          # http://localhost:4200, redirige /api al backend en http://localhost:8081
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Antes hay que levantar el backend (`ms-cheques`) y tener configurado el IDaaS.
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Compilar y probar
 
 ```bash
-ng test
+npm run build                  # genera dist/frontend-banco-cloud
+npm test -- --watch=false      # pruebas unitarias (Vitest)
 ```
 
-## Running end-to-end tests
+## Despliegue
 
-For end-to-end (e2e) testing, run:
+El `Dockerfile` compila la app y la sirve con Caddy (`Caddyfile`). En la nube las llamadas van a API Gateway.
 
-```bash
-ng e2e
+## Estructura
+
 ```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+src/app/
+├─ auth/         # config de Cognito, servicio de login, guards e interceptor del JWT
+├─ components/   # login, dashboard, emitir-cheque, consultar-cheques, admin-cheques, autorizar-clientes
+└─ services/     # ChequeService (llamadas HTTP al backend)
+```

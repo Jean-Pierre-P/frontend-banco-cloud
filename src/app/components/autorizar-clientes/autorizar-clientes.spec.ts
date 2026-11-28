@@ -1,16 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { AutorizarClientes } from './autorizar-clientes';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { AutorizarClientesComponent } from './autorizar-clientes';
 
-describe('AutorizarClientes', () => {
-  let component: AutorizarClientes;
-  let fixture: ComponentFixture<AutorizarClientes>;
+describe('AutorizarClientesComponent', () => {
+  let component: AutorizarClientesComponent;
+  let fixture: ComponentFixture<AutorizarClientesComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AutorizarClientes],
+      imports: [AutorizarClientesComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(AutorizarClientes);
+    fixture = TestBed.createComponent(AutorizarClientesComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
