@@ -5,6 +5,7 @@ import { EmitirChequeComponent } from './components/emitir-cheque/emitir-cheque'
 import { ConsultarChequesComponent } from './components/consultar-cheques/consultar-cheques';
 import { AdminChequesComponent } from './components/admin-cheques/admin-cheques';
 import { AutorizarClientesComponent } from './components/autorizar-clientes/autorizar-clientes';
+import { AdminKafkaComponent } from './components/admin-kafka/admin-kafka';
 import { authGuard, userGuard, adminGuard } from './auth/auth.guard';
 
 export const routes: Routes = [
@@ -19,6 +20,7 @@ export const routes: Routes = [
   // Solo administrador (grupo ADMIN)
   { path: 'admin-cheques', component: AdminChequesComponent, canActivate: [adminGuard] },
   { path: 'autorizar-clientes', component: AutorizarClientesComponent, canActivate: [adminGuard] },
+  { path: 'admin-kafka', component: AdminKafkaComponent, canActivate: [adminGuard] },
 
   { path: '**', redirectTo: 'dashboard' },
 ];

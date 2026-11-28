@@ -29,6 +29,10 @@ export class DashboardComponent {
     this.router.navigate(['/autorizar-clientes']);
   }
 
+  irAAdminKafka() {
+    this.router.navigate(['/admin-kafka']);
+  }
+
   cerrarSesion() {
     this.auth.logout();
   }
