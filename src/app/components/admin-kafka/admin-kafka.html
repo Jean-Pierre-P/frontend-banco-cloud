@@ -1,0 +1,193 @@
+<div class="container mt-4 mb-5">
+  <div class="card shadow-sm border-dark">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+      <h4 class="mb-0">Administración de Apache Kafka</h4>
+      <div class="d-flex gap-2">
+        <button type="button" (click)="recargarTodo()" class="btn btn-sm btn-outline-light">Actualizar</button>
+        <button type="button" (click)="volver()" class="btn btn-sm btn-light text-dark fw-bold">Volver al Dashboard</button>
+      </div>
+    </div>
+
+    <div class="card-body p-4">
+      @if (mensaje) {
+        <div class="alert alert-success">{{ mensaje }}</div>
+      }
+      @if (error) {
+        <div class="alert alert-danger">{{ error }}</div>
+      }
+
+      <!-- SECCIÓN 1: TÓPICOS -->
+      <h5 class="border-bottom pb-2 mb-3">Tópicos</h5>
+
+      <form (ngSubmit)="crearTopico()" class="row g-2 align-items-end mb-4 p-3 bg-light rounded border">
+        <div class="col-md-3">
+          <label class="form-label small fw-bold">Nombre del tópico</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevoNombre" name="nuevoNombre" placeholder="ej. cheques.alertas" required />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold">Particiones</label>
+          <input type="number" min="1" class="form-control form-control-sm" [(ngModel)]="nuevasParticiones" name="nuevasParticiones" required />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold">Réplicas (RF)</label>
+          <input type="number" min="1" class="form-control form-control-sm" [(ngModel)]="nuevoFactorReplicacion" name="nuevoFactorReplicacion" required />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold">Cleanup policy</label>
+          <select class="form-select form-select-sm" [(ngModel)]="nuevaCleanupPolicy" name="nuevaCleanupPolicy">
+            <option value="delete">delete</option>
+            <option value="compact">compact</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold">retention.ms</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaRetentionMs" name="nuevaRetentionMs" placeholder="604800000" />
+        </div>
+        <div class="col-md-1">
+          <button type="submit" class="btn btn-sm btn-primary w-100">Crear</button>
+        </div>
+      </form>
+
+      @if (topicos.length === 0) {
+        <div class="alert alert-warning">No se encontraron tópicos en Kafka.</div>
+      } @else {
+        <div class="table-responsive mb-3">
+          <table class="table table-bordered table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Nombre del Tópico</th>
+                <th class="text-center" style="width: 240px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of topicos; track t) {
+                <tr>
+                  <td class="fw-bold">{{ t }}</td>
+                  <td class="text-center">
+                    <div class="btn-group btn-group-sm">
+                      <button type="button" (click)="verTopico(t)" class="btn btn-outline-primary">Inspeccionar</button>
+                      <button type="button" (click)="eliminarTopico(t)" class="btn btn-outline-danger">Eliminar</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (topicoDetalle) {
+        <div class="card border-primary mb-4">
+          <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <span>Detalle del tópico: <strong>{{ topicoDetalle.name }}</strong></span>
+            <button type="button" (click)="aumentarParticiones(topicoDetalle.name, topicoDetalle.partitions)" class="btn btn-sm btn-light text-primary fw-bold">
+              + Aumentar particiones
+            </button>
+          </div>
+          <div class="card-body">
+            <p class="mb-2">
+              <span class="badge bg-secondary me-2">Particiones: {{ topicoDetalle.partitions }}</span>
+              <span class="badge bg-info text-dark">Factor de replicación: {{ topicoDetalle.replicationFactor }}</span>
+            </p>
+            <div class="mb-3">
+              @for (c of configsDestacadas(topicoDetalle); track c.key) {
+                <span class="badge bg-light text-dark border me-2 mb-1">{{ c.key }} = {{ c.value }}</span>
+              }
+            </div>
+
+            <form (ngSubmit)="guardarConfig()" class="row g-2 align-items-end">
+              <div class="col-md-4">
+                <label class="form-label small fw-bold">Propiedad a modificar</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="configKey" name="configKey" placeholder="retention.ms" />
+              </div>
+              <div class="col-md-5">
+                <label class="form-label small fw-bold">Nuevo valor</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="configValue" name="configValue" placeholder="86400000" />
+              </div>
+              <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-success w-100">Actualizar config</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      }
+
+      <!-- SECCIÓN 2: CONSUMER GROUPS -->
+      <h5 class="border-bottom pb-2 mt-4 mb-3">Consumer Groups</h5>
+
+      @if (grupos.length === 0) {
+        <div class="alert alert-warning">No hay consumer groups registrados.</div>
+      } @else {
+        <div class="table-responsive mb-3">
+          <table class="table table-bordered table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Group ID</th>
+                <th class="text-center" style="width: 240px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (g of grupos; track g) {
+                <tr>
+                  <td class="fw-bold">{{ g }}</td>
+                  <td class="text-center">
+                    <div class="btn-group btn-group-sm">
+                      <button type="button" (click)="verGrupo(g)" class="btn btn-outline-primary">Ver Lag / Offsets</button>
+                      <button type="button" (click)="eliminarGrupo(g)" class="btn btn-outline-danger">Eliminar</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (grupoDetalle) {
+        <div class="card border-secondary">
+          <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+            <span>Consumer Group: <strong>{{ grupoDetalle.groupId }}</strong></span>
+            <span class="badge bg-warning text-dark">Lag Total: {{ grupoDetalle.lagTotal }}</span>
+          </div>
+          <div class="card-body">
+            <p class="small text-muted mb-2">
+              Assignor: <strong>{{ grupoDetalle.partitionAssignor || 'N/A' }}</strong> ·
+              Miembros activos: <strong>{{ grupoDetalle.miembros.length }}</strong>
+            </p>
+
+            @if (grupoDetalle.offsets.length > 0) {
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered text-center align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Tópico</th>
+                      <th>Partición</th>
+                      <th>Offset Confirmado</th>
+                      <th>Offset Final (LEO)</th>
+                      <th>Lag</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (o of grupoDetalle.offsets; track o.topico + '-' + o.particion) {
+                      <tr>
+                        <td>{{ o.topico }}</td>
+                        <td>{{ o.particion }}</td>
+                        <td>{{ o.offsetConfirmado }}</td>
+                        <td>{{ o.offsetFinal }}</td>
+                        <td>
+                          <span class="badge" [ngClass]="o.lag === 0 ? 'bg-success' : 'bg-danger'">{{ o.lag }}</span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="text-muted small">Sin offsets confirmados todavía.</div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
